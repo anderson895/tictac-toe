@@ -1,135 +1,171 @@
 import numpy as np
 import random
 
-# Create an empty 3x3 board
+# Gumawa ng empty 3x3 board
 def create_board():
-    return np.zeros((3, 3), dtype=int)
-
-# Get all empty positions on the board
-def possibilities(board):
-    return [(i, j) for i in range(3) for j in range(3) if board[i][j] == 0]
-
-# Place the player's mark at a random available position
-def random_place(board, player):
-    available = possibilities(board)
-    if available:
-        move = random.choice(available)
-        board[move] = player
+    x = 3
+    y = 3
+    boardinit = np.zeros((x, y))   
+    board = boardinit.astype(int)  
     return board
 
+
+# Kunin lahat ng bakanteng posisyon sa board
+def possibilities(board):
+    x = [] # empty square'
+    for i in range(3):
+        for j in range(3):
+            if board[i][j] == 0:
+                x.append((i, j))
+    return x
+
+# Ilagay ang player's mark sa random available na posisyon
+def random_place(board, player):
+    x = possibilities(board) 
+    if len(x) > 0:
+        move = random.choice(x)
+        board[move[0]][move[1]] = player 
+    return board
+
+
 # Check row win
-def row_win(board, player):
-    for row in board:
-        if np.all(row == player):
+# p = player
+# b = board
+def row_win(b, p):
+    for row in b:
+        if np.all(row == p):
             return True
     return False
 
 # Check column win
-def col_win(board, player):
-    for col in board.T:  # transpose for columns
-        if np.all(col == player):
+# p = player
+# b = board
+def col_win(b, p):
+    for col in b.T: 
+        if np.all(col == p):
             return True
     return False
 
+
 # Check diagonal win
-def diag_win(board, player):
-    if np.all(np.diag(board) == player) or np.all(np.diag(np.fliplr(board)) == player):
+# p = player
+# b = board
+def diag_win(b, p):
+    diag_b=np.all(np.diag(b) == p)
+    diag_fliplr=np.all(np.diag(np.fliplr(b)) == p)
+    if diag_b or diag_fliplr:
         return True
     return False
 
 # Count almost wins (2 marks + 1 empty in a line)
-def count_almost_wins(board, player):
+# p = player
+# b = board
+# player_c = player count
+# empty_c = empty count
+def cnt_almost_wins(b, p):
+    def is_almost_win(line):
+        line_p=np.count_nonzero(line == p) == 2
+        line_o=np.count_nonzero(line == 0) == 1
+        return line_p and line_o
+
     count = 0
-    # Rows
-    for row in board:
-        if list(row).count(player) == 2 and list(row).count(0) == 1:
+
+    # Rows and columns
+    for i in range(3):
+        if is_almost_win(b[i, :]):  
             count += 1
-    # Columns
-    for col in board.T:
-        if list(col).count(player) == 2 and list(col).count(0) == 1:
+        if is_almost_win(b[:, i]): 
             count += 1
+
     # Diagonals
-    diag1 = list(np.diag(board))
-    diag2 = list(np.diag(np.fliplr(board)))
-    if diag1.count(player) == 2 and diag1.count(0) == 1:
+    if is_almost_win(np.diag(b)):
         count += 1
-    if diag2.count(player) == 2 and diag2.count(0) == 1:
+    if is_almost_win(np.diag(np.fliplr(b))):
         count += 1
+
     return count
 
 # Pretty print board with X and O
-def print_board(board):
-    symbols = {0: " ", 1: "O", 2: "X"}
-    for row in board:
-        print("|".join(symbols[val] for val in row))
+# B = board
+# RS = pyesa on row
+def print_board(b):
+    pyesa = {0: " ", 1: "O", 2: "X"}
+    for row in b:
+        rs = []
+        for i in row:             
+            rs.append(pyesa[i])
+        print("|".join(rs)) 
         print("-" * 5)
 
+
 # Evaluate the board to determine winner or draw
-def evaluate(board, last_winner=None):
-    winner = 0
-    for player in [1, 2]:
-        if row_win(board, player) or col_win(board, player) or diag_win(board, player):
-            return player
+# b = board
+# lw = last game's winner for tie-breaker and the default value is None
+# p = player
 
-    # No winner yet
-    if np.all(board == 0):  # all zero, no moves played
-        print("\nError: No game played!")
-        return "no_game"
+def evaluate(b, lw=None):
+    player1=1
+    player2=2
+    for p in [player1, player2]:
+        if row_win(b, p):
+            return p
+        elif col_win(b, p):
+            return p
+        elif diag_win(b, p):
+            return p
 
-    if np.all(board != 0):  # board full, no winner → deadlock or tie
-        # Deadlock check
-        p1_score = count_almost_wins(board, 1)
-        p2_score = count_almost_wins(board, 2)
-
-        if p1_score > p2_score:
-            return 1
-        elif p2_score > p1_score:
-            return 2
-        else:  # tie → fallback to last winner if exists
-            if last_winner is not None:
-                return last_winner
-            else:
-                return -1  # true draw
-    return 0
+    if np.all(b != 0):  # Board full, no winner
+        player1_score = cnt_almost_wins(b, player1)
+        player2_score = cnt_almost_wins(b, player2)
+        if player1_score > player2_score:
+            return player1
+        elif player2_score > player1_score:
+            return player2
+        else:
+            return lw if lw is not None else -1  
+    return 0 
 
 # Main game loop
+# lw= last winner
+# b = game board
+# p = player
+# Main game loop
 def play_game():
-    last_winner = None
-    while True:  # repeat until a permanent winner is found
-        board = create_board()
-        winner = 0
+    lw = None
+    while True:  
         turns = 0
+        won = 0
+        b = create_board()
+       
+        while won == 0:
+            for p in [1, 2]:
+                b = random_place(b, p)
+                print(f"\nPlayer {p} move:")
+                print_board(b)
 
-        while winner == 0:
-            for player in [1, 2]:
-                board = random_place(board, player)
-                print(f"\nPlayer {player} move:")
-                print_board(board)
-
-                winner = evaluate(board, last_winner)
+                won = evaluate(b, lw)
                 turns += 1
 
-                if winner != 0:
+                if won != 0:
                     break
-                if turns == 9:  # board full
+                if turns == 9:  # board full meaning max 9 moves
                     break
 
-        if winner == -1:
-            print("\nGame Drawn!")
-        elif winner == "no_game":
-            print("\nError: No moves played. Game terminated.")
-            break
-        else:
-            print(f"\nPlayer {winner} wins!")
-            last_winner = winner
+        if won == -1:  # true draw
+            print("\n The Game is Draw")
+            input(" Pressss Enter to restart the game.....")
+            continue   # restart game loop
 
-        # Reset board if no winner (-1) or tie chosen by last_winner
-        if winner in [-1, "no_game"]:
-            break
-        elif winner == last_winner:  # permanent winner found
+        elif won == "no_game_yet":
             break
         else:
-            print("\nRestarting game due to tie...\n")
+            print(f"\n Winner Player {won}")
+            lw = won
+
+        # Stop game if the winners found
+        if won == lw:
+            break
+
 
 # Run the game
 if __name__ == "__main__":
