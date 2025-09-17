@@ -8,7 +8,6 @@ def create_board():
     board = boardinit.astype(int)  
     return board
 
-
 def possibilities(board):
     x = [] 
     for i in range(3):
