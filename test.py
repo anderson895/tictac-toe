@@ -1,10 +1,11 @@
-import numpy as np
 import random
+import numpy
+
 
 def create_board():
     x = 3
     y = 3
-    boardinit = np.zeros((x, y))   
+    boardinit = numpy.zeros((x, y))   
     board = boardinit.astype(int)  
     return board
 
@@ -27,20 +28,20 @@ def random_place(board, player):
 
 def row_win(b, p):
     for row in b:
-        if np.all(row == p):
+        if numpy.all(row == p):
             return True
     return False
 
 
 def col_win(b, p):
     for col in b.T: 
-        if np.all(col == p):
+        if numpy.all(col == p):
             return True
     return False
 
 def diag_win(b, p):
-    diag_b=np.all(np.diag(b) == p)
-    diag_fliplr=np.all(np.diag(np.fliplr(b)) == p)
+    diag_b=numpy.all(numpy.diag(b) == p)
+    diag_fliplr=numpy.all(numpy.diag(numpy.fliplr(b)) == p)
     if diag_b or diag_fliplr:
         return True
     return False
@@ -48,8 +49,8 @@ def diag_win(b, p):
 
 def cnt_almost_wins(b, p):
     def is_almost_win(line):
-        line_p=np.count_nonzero(line == p) == 2
-        line_o=np.count_nonzero(line == 0) == 1
+        line_p=numpy.count_nonzero(line == p) == 2
+        line_o=numpy.count_nonzero(line == 0) == 1
         return line_p and line_o
 
     count = 0
@@ -60,16 +61,16 @@ def cnt_almost_wins(b, p):
         if is_almost_win(b[:, i]): 
             count += 1
 
-    if is_almost_win(np.diag(b)):
+    if is_almost_win(numpy.diag(b)):
         count += 1
-    if is_almost_win(np.diag(np.fliplr(b))):
+    if is_almost_win(numpy.diag(numpy.fliplr(b))):
         count += 1
 
     return count
 
 
 def print_board(b):
-    pyesa = {0: " ", 1: "O", 2: "X"}
+    pyesa = {0: " ", 1: "1", 2: "2"}
     for row in b:
         rs = []
         for i in row:             
@@ -90,7 +91,7 @@ def evaluate(b, lw=None):
         elif diag_win(b, p):
             return p
 
-    if np.all(b != 0):  
+    if numpy.all(b != 0):  
         player1_score = cnt_almost_wins(b, player1)
         player2_score = cnt_almost_wins(b, player2)
         if player1_score > player2_score:
