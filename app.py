@@ -80,7 +80,8 @@ def print_board(b):
 
 
 
-def evaluate(b, lw=None):
+def evaluate(b, lw):
+    lw=None
     player1=1
     player2=2
     for p in [player1, player2]:
@@ -130,6 +131,7 @@ def play_game():
             continue  
 
         elif won == "no_game_yet":
+            print("\n No game played!")
             break
         else:
             print(f"\n Winner Player {won}")
